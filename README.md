@@ -46,6 +46,11 @@ cargo run
 
 Migrations run automatically on startup. If `APP_SEED_ON_START=true`, deterministic seed data is inserted on startup as well.
 
+The service also exposes a library-backed API explorer:
+
+- `/swagger-ui/` serves Swagger UI
+- `/apidoc/openapi.json` serves the generated OpenAPI document
+
 ## Seeded records
 
 When seeding is enabled, these IDs are available:
@@ -55,7 +60,7 @@ When seeding is enabled, these IDs are available:
 - technicians: `tech_001`, `tech_002`, `tech_003`
 - service bays: `bay_001`, `bay_002`
 
-The seed also creates one existing confirmed appointment:
+The seed also creates one existing appointment:
 
 - `apt_seed_001`
 - `2099-01-15T09:00:00Z` to `2099-01-15T11:00:00Z`

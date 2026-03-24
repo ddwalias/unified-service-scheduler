@@ -1,26 +1,38 @@
 use axum::{
-    Json, Router,
+    Json,
     extract::{Path, State},
     http::StatusCode,
     response::IntoResponse,
-    routing::{get, post},
 };
+use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
-    error::AppError,
-    models::api::CreateAppointmentRequest,
+    error::{AppError, ErrorEnvelope},
+    models::api::{AppointmentResponse, CreateAppointmentRequest},
     routes::validated_payload,
     services::appointments::{create_appointment, get_appointment},
     state::AppState,
 };
 
-pub fn router() -> Router<AppState> {
-    Router::new()
-        .route("/appointments", post(create))
-        .route("/appointments/{appointment_id}", get(show))
+pub fn router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::new().routes(routes!(create, show))
 }
 
-async fn create(
+#[utoipa::path(
+    post,
+    path = "/appointments",
+    request_body = CreateAppointmentRequest,
+    responses(
+        (status = 201, description = "Appointment created successfully.", body = AppointmentResponse),
+        (status = 400, description = "Malformed JSON or missing required fields.", body = ErrorEnvelope),
+        (status = 404, description = "Requested dealership, service type, or appointment was not found.", body = ErrorEnvelope),
+        (status = 409, description = "The requested slot could not be booked.", body = ErrorEnvelope),
+        (status = 422, description = "Requested start time is invalid or the service type does not belong to the dealership.", body = ErrorEnvelope),
+        (status = 500, description = "Unexpected internal server error.", body = ErrorEnvelope)
+    ),
+    tag = "appointments"
+)]
+pub(crate) async fn create(
     State(state): State<AppState>,
     payload: Result<Json<CreateAppointmentRequest>, axum::extract::rejection::JsonRejection>,
 ) -> Result<impl IntoResponse, AppError> {
@@ -30,7 +42,20 @@ async fn create(
     Ok((StatusCode::CREATED, Json(response)))
 }
 
-async fn show(
+#[utoipa::path(
+    get,
+    path = "/appointments/{appointment_id}",
+    params(
+        ("appointment_id" = String, Path, description = "Appointment identifier")
+    ),
+    responses(
+        (status = 200, description = "Appointment details.", body = AppointmentResponse),
+        (status = 404, description = "Requested appointment was not found.", body = ErrorEnvelope),
+        (status = 500, description = "Unexpected internal server error.", body = ErrorEnvelope)
+    ),
+    tag = "appointments"
+)]
+pub(crate) async fn show(
     State(state): State<AppState>,
     Path(appointment_id): Path<String>,
 ) -> Result<impl IntoResponse, AppError> {

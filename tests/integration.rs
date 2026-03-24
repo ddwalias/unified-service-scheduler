@@ -6,7 +6,7 @@ use chrono::{Duration, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
-use unified_service_scheduler_2::{app::build_app, seed::seed_database, state::AppState};
+use unified_service_scheduler::{app::build_app, seed::seed_database, state::AppState};
 
 async fn test_pool() -> Option<PgPool> {
     let database_url = std::env::var("DATABASE_URL").ok()?;
@@ -28,6 +28,41 @@ async fn test_pool() -> Option<PgPool> {
 async fn response_json(response: axum::response::Response) -> Value {
     let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
     serde_json::from_slice(&bytes).unwrap()
+}
+
+#[tokio::test]
+async fn api_docs_are_served() {
+    let pool = sqlx::postgres::PgPoolOptions::new()
+        .connect_lazy("postgres://postgres:postgres@localhost/unified_service_scheduler")
+        .unwrap();
+    let app = build_app(AppState { pool });
+
+    let ui = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/swagger-ui/")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(ui.status(), StatusCode::OK);
+
+    let spec = app
+        .oneshot(
+            Request::builder()
+                .uri("/apidoc/openapi.json")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(spec.status(), StatusCode::OK);
+
+    let payload = response_json(spec).await;
+    assert!(payload["paths"]["/api/v1/appointments"].is_object());
+    assert!(payload["paths"]["/api/v1/availability/check"].is_object());
 }
 
 #[tokio::test]

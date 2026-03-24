@@ -42,7 +42,7 @@ impl Config {
             .parse()
             .map_err(ConfigError::InvalidPort)?;
         let log_filter = env::var("RUST_LOG")
-            .unwrap_or_else(|_| "info,unified_service_scheduler_2=debug".to_string());
+            .unwrap_or_else(|_| "info,unified_service_scheduler=debug".to_string());
         let seed_on_start = env::var("APP_SEED_ON_START")
             .map(|value| matches!(value.as_str(), "1" | "true" | "TRUE" | "yes" | "YES"))
             .unwrap_or(false);

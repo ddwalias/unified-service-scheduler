@@ -2,7 +2,7 @@ use std::net::SocketAddr;
 
 use sqlx::postgres::PgPoolOptions;
 use tracing::info;
-use unified_service_scheduler_2::{
+use unified_service_scheduler::{
     app::build_app, config::Config, seed::seed_database, state::AppState,
 };
 

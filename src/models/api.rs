@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
 use crate::error::AppError;
 
@@ -7,62 +8,94 @@ pub trait Validate {
     fn validate(&mut self) -> Result<(), AppError>;
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct AvailabilityCheckRequest {
+    #[schema(example = "dealer_001")]
     pub dealership_id: String,
+    #[schema(example = "oil_change")]
     pub service_type_id: String,
+    #[schema(example = "2099-01-15T12:00:00Z", value_type = String)]
     pub requested_start_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct AvailabilityCheckResponse {
+    #[schema(example = true)]
     pub available: bool,
+    #[schema(example = "dealer_001")]
     pub dealership_id: String,
+    #[schema(example = "oil_change")]
     pub service_type_id: String,
+    #[schema(example = "2099-01-15T12:00:00Z", value_type = String)]
     pub start_at: DateTime<Utc>,
+    #[schema(example = "2099-01-15T12:30:00Z", value_type = String)]
     pub end_at: DateTime<Utc>,
+    #[schema(example = json!(["tech_001", "tech_002"]))]
     pub technician_ids: Vec<String>,
+    #[schema(example = json!(["bay_001", "bay_002"]))]
     pub service_bay_ids: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(example = "NO_TECHNICIAN_AVAILABLE", nullable = true)]
     pub reason: Option<&'static str>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateAppointmentRequest {
+    #[schema(example = "dealer_001")]
     pub dealership_id: String,
+    #[schema(example = "oil_change")]
     pub service_type_id: String,
+    #[schema(example = "2099-01-15T12:00:00Z", value_type = String)]
     pub requested_start_at: DateTime<Utc>,
     pub customer: CustomerInput,
     pub vehicle: VehicleInput,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct CustomerInput {
+    #[schema(example = "Alex")]
     pub first_name: String,
+    #[schema(example = "Morgan")]
     pub last_name: String,
+    #[schema(example = "alex@example.com")]
     pub email: String,
+    #[schema(example = "+6599999999")]
     pub phone: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct VehicleInput {
+    #[schema(example = "WVWZZZ1JZXW000011")]
     pub vin: String,
+    #[schema(example = "SBA1234X")]
     pub registration_number: String,
+    #[schema(example = "Toyota")]
     pub make: String,
+    #[schema(example = "Corolla")]
     pub model: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct AppointmentResponse {
+    #[schema(example = "appt_001")]
     pub appointment_id: String,
+    #[schema(example = "dealer_001")]
     pub dealership_id: String,
+    #[schema(example = "oil_change")]
     pub service_type_id: String,
+    #[schema(example = "tech_001")]
     pub technician_id: String,
+    #[schema(example = "bay_001")]
     pub service_bay_id: String,
+    #[schema(example = "cust_001")]
     pub customer_id: String,
+    #[schema(example = "veh_001")]
     pub vehicle_id: String,
+    #[schema(example = "2099-01-15T12:00:00Z", value_type = String)]
     pub start_at: DateTime<Utc>,
+    #[schema(example = "2099-01-15T12:30:00Z", value_type = String)]
     pub end_at: DateTime<Utc>,
+    #[schema(example = "2099-01-10T08:30:00Z", value_type = String)]
     pub created_at: DateTime<Utc>,
 }
 

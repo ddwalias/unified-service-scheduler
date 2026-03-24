@@ -6,6 +6,7 @@ use axum::{
 };
 use serde::Serialize;
 use tracing::error;
+use utoipa::ToSchema;
 
 #[derive(Debug)]
 pub enum AppError {
@@ -25,15 +26,17 @@ pub enum AppError {
     Internal(String),
 }
 
-#[derive(Debug, Serialize)]
-struct ErrorEnvelope {
-    error: ErrorPayload,
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ErrorEnvelope {
+    pub error: ErrorPayload,
 }
 
-#[derive(Debug, Serialize)]
-struct ErrorPayload {
-    code: &'static str,
-    message: String,
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ErrorPayload {
+    #[schema(example = "VALIDATION_ERROR")]
+    pub code: String,
+    #[schema(example = "The request body is malformed or missing required fields.")]
+    pub message: String,
 }
 
 impl AppError {
@@ -165,7 +168,10 @@ impl IntoResponse for AppError {
         (
             status,
             Json(ErrorEnvelope {
-                error: ErrorPayload { code, message },
+                error: ErrorPayload {
+                    code: code.to_string(),
+                    message,
+                },
             }),
         )
             .into_response()
