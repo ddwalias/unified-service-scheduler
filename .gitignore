@@ -1,1 +1,13 @@
-/target
+target/
+Cargo.lock
+
+.idea/
+.vscode/
+.DS_Store
+
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+credentials.json
