@@ -23,14 +23,14 @@ The booking flow:
 
 ## Configuration
 
-Copy `.env.example` to `.env` and set `DATABASE_URL`.
+For local non-Docker runs, copy `.env.example` to `.env` and set `DATABASE_URL`.
 
 ```bash
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/unified_service_scheduler
 APP_DATABASE_MAX_CONNECTIONS=10
 APP_HOST=0.0.0.0
 APP_PORT=3000
-RUST_LOG=info,unified_service_scheduler_2=debug
+RUST_LOG=info,unified_service_scheduler=debug
 APP_SEED_ON_START=true
 ```
 
@@ -50,6 +50,29 @@ The service also exposes a library-backed API explorer:
 
 - `/swagger-ui/` serves Swagger UI
 - `/apidoc/openapi.json` serves the generated OpenAPI document
+
+## Docker
+
+Start the full stack with Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+This starts:
+
+- the app on `http://localhost:3000`
+- PostgreSQL on `localhost:5432`
+
+`compose.yml` injects the internal `DATABASE_URL` automatically, so you do not need to provide it yourself when running through Docker Compose. The app container runs migrations on startup.
+
+If you want the standalone image too:
+
+```bash
+docker build -t unified-service-scheduler .
+```
+
+Running the standalone image directly still requires `DATABASE_URL`.
 
 ## Seeded records
 
