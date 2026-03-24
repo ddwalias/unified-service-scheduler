@@ -66,41 +66,11 @@ pub struct AppointmentResponse {
     pub created_at: DateTime<Utc>,
 }
 
-impl AvailabilityCheckRequest {
-    pub fn into_response(
-        self,
-        end_at: DateTime<Utc>,
-        available: bool,
-        reason: Option<&'static str>,
-    ) -> AvailabilityCheckResponse {
-        AvailabilityCheckResponse {
-            available,
-            dealership_id: self.dealership_id,
-            service_type_id: self.service_type_id,
-            start_at: self.requested_start_at,
-            end_at,
-            technician_ids: Vec::new(),
-            service_bay_ids: Vec::new(),
-            reason,
-        }
-    }
-}
-
 impl Validate for AvailabilityCheckRequest {
     fn validate(&mut self) -> Result<(), AppError> {
         self.dealership_id = validate_required("dealership_id", &self.dealership_id)?;
         self.service_type_id = validate_required("service_type_id", &self.service_type_id)?;
         Ok(())
-    }
-}
-
-impl CreateAppointmentRequest {
-    pub fn availability_request(&self) -> AvailabilityCheckRequest {
-        AvailabilityCheckRequest {
-            dealership_id: self.dealership_id.clone(),
-            service_type_id: self.service_type_id.clone(),
-            requested_start_at: self.requested_start_at,
-        }
     }
 }
 

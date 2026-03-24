@@ -368,7 +368,6 @@ async fn run_phase(
     app: Router,
     options: &BenchmarkOptions,
     phase_duration: Duration,
-    _discard_output: bool,
 ) -> Result<BenchmarkReport, Box<dyn Error>> {
     let barrier = Arc::new(Barrier::new(options.concurrency + 1));
     let benchmark_id: Arc<str> = Arc::<str>::from(Uuid::new_v4().simple().to_string());
@@ -419,7 +418,7 @@ async fn run_single_benchmark(options: &BenchmarkOptions, app: Router) -> Result
     );
 
     if !options.warmup.is_zero() {
-        let warmup = run_phase(app.clone(), options, options.warmup, true).await?;
+        let warmup = run_phase(app.clone(), options, options.warmup).await?;
         println!(
             "warmup complete: total_requests={}, elapsed={:.2}s, rps={:.2}",
             warmup.total_requests,
@@ -428,7 +427,7 @@ async fn run_single_benchmark(options: &BenchmarkOptions, app: Router) -> Result
         );
     }
 
-    let report = run_phase(app, options, options.duration, false).await?;
+    let report = run_phase(app, options, options.duration).await?;
     print_report(options, report);
     Ok(())
 }
@@ -461,10 +460,10 @@ async fn run_sweep(
             };
 
             if !sweep_options.warmup.is_zero() {
-                let _warmup = run_phase(app.clone(), &sweep_options, sweep_options.warmup, true).await?;
+                let _warmup = run_phase(app.clone(), &sweep_options, sweep_options.warmup).await?;
             }
 
-            let report = run_phase(app, &sweep_options, sweep_options.duration, false).await?;
+            let report = run_phase(app, &sweep_options, sweep_options.duration).await?;
             results.push(SweepResult {
                 pool_size,
                 concurrency,

@@ -7,7 +7,7 @@ use crate::{
     error::AppError,
     models::api::{AppointmentResponse, CreateAppointmentRequest},
     repositories::{self, NewAppointment},
-    services::availability::{SelectedResources, reserve_availability},
+    services::availability::reserve_availability,
 };
 
 #[instrument(skip(pool))]
@@ -16,12 +16,16 @@ pub async fn create_appointment(
     request: &CreateAppointmentRequest,
 ) -> Result<AppointmentResponse, AppError> {
     let mut transaction = pool.begin().await.map_err(AppError::from)?;
-    let availability_request = request.availability_request();
-    let decision = reserve_availability(&mut transaction, availability_request, Utc::now()).await?;
-    let SelectedResources {
-        technician_id,
-        service_bay_id,
-    } = decision.selected_resources()?;
+    let reserved = reserve_availability(
+        &mut transaction,
+        &request.dealership_id,
+        &request.service_type_id,
+        request.requested_start_at,
+        Utc::now(),
+    )
+    .await?;
+    let technician_id = &reserved.technician_id;
+    let service_bay_id = &reserved.service_bay_id;
 
     let customer = repositories::upsert_customer(
         &mut *transaction,
@@ -58,8 +62,8 @@ pub async fn create_appointment(
         service_bay_id,
         customer_id: &customer.id,
         vehicle_id: &vehicle.id,
-        start_at: decision.response.start_at,
-        end_at: decision.response.end_at,
+        start_at: reserved.start_at,
+        end_at: reserved.end_at,
     };
     let created = repositories::insert_appointment(&mut *transaction, &appointment)
         .await

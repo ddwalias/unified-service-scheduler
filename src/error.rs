@@ -122,14 +122,6 @@ impl AppError {
         )
     }
 
-    pub fn vehicle_customer_conflict() -> Self {
-        Self::validation(
-            "VALIDATION_ERROR",
-            "The vehicle is already associated with a different customer.",
-            StatusCode::UNPROCESSABLE_ENTITY,
-        )
-    }
-
     pub fn appointment_not_found() -> Self {
         Self::not_found(
             "APPOINTMENT_NOT_FOUND",

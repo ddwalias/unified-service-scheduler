@@ -24,17 +24,6 @@ pub struct BookableServiceTypeValidation {
     pub duration_minutes: Option<i32>,
 }
 
-#[derive(Debug, sqlx::FromRow)]
-pub struct AvailabilitySnapshot {
-    pub active_dealership_exists: bool,
-    pub active_service_type_exists: bool,
-    pub service_type_belongs_to_dealership: bool,
-    pub duration_minutes: Option<i32>,
-    pub end_at: Option<DateTime<Utc>>,
-    pub technician_id: Option<String>,
-    pub service_bay_id: Option<String>,
-}
-
 pub struct AvailableResources {
     pub technician_ids: Vec<String>,
     pub service_bay_ids: Vec<String>,
@@ -84,75 +73,6 @@ where
     .bind(dealership_id)
     .bind(service_type_id)
     .fetch_one(executor)
-    .await
-}
-
-pub async fn find_available_technician_id<'e, E>(
-    executor: E,
-    dealership_id: &str,
-    service_type_id: &str,
-    start_at: DateTime<Utc>,
-    end_at: DateTime<Utc>,
-) -> Result<Option<String>, sqlx::Error>
-where
-    E: Executor<'e, Database = Postgres>,
-{
-    sqlx::query_scalar::<_, String>(
-        r"
-        SELECT t.id
-        FROM technicians t
-        INNER JOIN technician_qualifications tq
-          ON tq.technician_id = t.id
-         AND tq.service_type_id = $2
-        WHERE t.dealership_id = $1
-          AND t.is_active = TRUE
-          AND NOT EXISTS (
-            SELECT 1
-            FROM appointments a
-            WHERE a.technician_id = t.id
-              AND tstzrange(a.start_at, a.end_at, '[)') && tstzrange($3, $4, '[)')
-          )
-        ORDER BY t.id
-        LIMIT 1
-        ",
-    )
-    .bind(dealership_id)
-    .bind(service_type_id)
-    .bind(start_at)
-    .bind(end_at)
-    .fetch_optional(executor)
-    .await
-}
-
-pub async fn find_available_service_bay_id<'e, E>(
-    executor: E,
-    dealership_id: &str,
-    start_at: DateTime<Utc>,
-    end_at: DateTime<Utc>,
-) -> Result<Option<String>, sqlx::Error>
-where
-    E: Executor<'e, Database = Postgres>,
-{
-    sqlx::query_scalar::<_, String>(
-        r"
-        SELECT sb.id
-        FROM service_bays sb
-        WHERE sb.dealership_id = $1
-          AND sb.is_active = TRUE
-          AND NOT EXISTS (
-            SELECT 1
-            FROM appointments a
-            WHERE a.service_bay_id = sb.id
-              AND tstzrange(a.start_at, a.end_at, '[)') && tstzrange($2, $3, '[)')
-          )
-        ORDER BY sb.id
-        LIMIT 1
-        ",
-    )
-    .bind(dealership_id)
-    .bind(start_at)
-    .bind(end_at)
-    .fetch_optional(executor)
     .await
 }
 

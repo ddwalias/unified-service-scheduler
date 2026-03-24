@@ -15,6 +15,6 @@ async fn check(
 ) -> Result<impl IntoResponse, AppError> {
     let request = validated_payload(payload)?;
 
-    let decision = check_availability(&state.pool, request, chrono::Utc::now()).await?;
-    Ok((StatusCode::OK, Json(decision.response)))
+    let response = check_availability(&state.pool, request, chrono::Utc::now()).await?;
+    Ok((StatusCode::OK, Json(response)))
 }
