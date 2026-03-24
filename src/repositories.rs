@@ -39,34 +39,34 @@ where
 {
     sqlx::query_as::<_, BookableServiceTypeValidation>(
         r"
-        SELECT
-          EXISTS(
-            SELECT 1
+        WITH active_dealership AS (
+            SELECT 1 AS present
             FROM dealerships d
             WHERE d.id = $1
               AND d.is_active = TRUE
-          ) AS active_dealership_exists,
-          EXISTS(
-            SELECT 1
+        ),
+        requested_service_type AS (
+            SELECT st.dealership_id, st.duration_minutes, st.is_active
             FROM service_types st
             WHERE st.id = $2
-              AND st.is_active = TRUE
+        )
+        SELECT
+          EXISTS(SELECT 1 FROM active_dealership) AS active_dealership_exists,
+          COALESCE(
+            (SELECT rst.is_active FROM requested_service_type rst),
+            FALSE
           ) AS active_service_type_exists,
           EXISTS(
             SELECT 1
-            FROM service_types st
-            WHERE st.id = $2
-              AND st.dealership_id = $1
+            FROM requested_service_type rst
+            WHERE rst.dealership_id = $1
           ) AS service_type_belongs_to_dealership,
           (
-            SELECT st.duration_minutes
-            FROM service_types st
-            INNER JOIN dealerships d ON d.id = st.dealership_id
-            WHERE d.id = $1
-              AND d.is_active = TRUE
-              AND st.id = $2
-              AND st.dealership_id = $1
-              AND st.is_active = TRUE
+            SELECT rst.duration_minutes
+            FROM requested_service_type rst
+            WHERE rst.dealership_id = $1
+              AND rst.is_active = TRUE
+              AND EXISTS (SELECT 1 FROM active_dealership)
           ) AS duration_minutes
         ",
     )

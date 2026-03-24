@@ -21,7 +21,7 @@ use testcontainers_modules::{
     testcontainers::{ContainerAsync, runners::AsyncRunner},
 };
 use tokio::{sync::Barrier, task::JoinHandle};
-use tower::util::ServiceExt;
+use tower::Service;
 use unified_service_scheduler_2::{app::build_app, seed::seed_database, state::AppState};
 use uuid::Uuid;
 
@@ -45,7 +45,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
         .and_then(|value| value.parse::<u32>().ok())
         .unwrap_or(10);
 
-    let database_runtime = DatabaseRuntime::start(database_max_connections, options.seed_data).await?;
+    let database_runtime =
+        DatabaseRuntime::start(database_max_connections, options.seed_data).await?;
     database_runtime
         .prepare_benchmark_data(options.scenario, benchmark_parallelism(&options))
         .await?;
@@ -183,10 +184,14 @@ impl BenchmarkOptions {
         }
 
         if concurrency == 0 {
-            return Err(UsageError("--concurrency must be greater than 0".to_string()));
+            return Err(UsageError(
+                "--concurrency must be greater than 0".to_string(),
+            ));
         }
         if duration.is_zero() {
-            return Err(UsageError("--duration-secs must be greater than 0".to_string()));
+            return Err(UsageError(
+                "--duration-secs must be greater than 0".to_string(),
+            ));
         }
         if concurrency_values.is_empty() ^ pool_sizes.is_empty() {
             return Err(UsageError(
@@ -404,7 +409,10 @@ async fn run_phase(
     Ok(report)
 }
 
-async fn run_single_benchmark(options: &BenchmarkOptions, app: Router) -> Result<(), Box<dyn Error>> {
+async fn run_single_benchmark(
+    options: &BenchmarkOptions,
+    app: Router,
+) -> Result<(), Box<dyn Error>> {
     println!(
         "single run: concurrency={}, pool_size={}, warmup={}s, duration={}s",
         options.concurrency,
@@ -487,6 +495,7 @@ async fn worker_loop(
     barrier.wait().await;
     let benchmark_started = Instant::now();
     let deadline = benchmark_started + phase_duration;
+    let mut app = app;
 
     let mut stats = WorkerStats::default();
 
@@ -494,9 +503,7 @@ async fn worker_loop(
         let request_number = context.request_counter.fetch_add(1, Ordering::Relaxed);
         let request = build_request(&context, request_number)?;
         let request_started = Instant::now();
-        let status = app
-            .clone()
-            .oneshot(request)
+        let status = Service::call(&mut app, request)
             .await
             .map_err(|error| UsageError(format!("request failed: {error}")))?
             .status();
@@ -565,7 +572,11 @@ fn print_report(options: &BenchmarkOptions, mut report: BenchmarkReport) {
     let avg_latency = if report.latencies_micros.is_empty() {
         0.0
     } else {
-        let total: u128 = report.latencies_micros.iter().map(|value| u128::from(*value)).sum();
+        let total: u128 = report
+            .latencies_micros
+            .iter()
+            .map(|value| u128::from(*value))
+            .sum();
         total as f64 / report.latencies_micros.len() as f64 / 1_000.0
     };
 
@@ -686,7 +697,9 @@ fn parse_csv_usize_flag(flag: &str, value: &str) -> Result<Vec<usize>, UsageErro
         .collect::<Result<Vec<_>, _>>()?;
 
     if values.is_empty() {
-        return Err(UsageError(format!("{flag} must contain at least one value")));
+        return Err(UsageError(format!(
+            "{flag} must contain at least one value"
+        )));
     }
 
     Ok(values)
@@ -705,7 +718,9 @@ fn parse_csv_u32_flag(flag: &str, value: &str) -> Result<Vec<u32>, UsageError> {
         .collect::<Result<Vec<_>, _>>()?;
 
     if values.is_empty() {
-        return Err(UsageError(format!("{flag} must contain at least one value")));
+        return Err(UsageError(format!(
+            "{flag} must contain at least one value"
+        )));
     }
 
     Ok(values)
@@ -735,7 +750,10 @@ fn sorted_latencies(report: &BenchmarkReport) -> Vec<u32> {
     latencies
 }
 
-async fn connect_pool(database_url: &str, max_connections: u32) -> Result<sqlx::PgPool, sqlx::Error> {
+async fn connect_pool(
+    database_url: &str,
+    max_connections: u32,
+) -> Result<sqlx::PgPool, sqlx::Error> {
     PgPoolOptions::new()
         .max_connections(max_connections)
         .connect(database_url)
