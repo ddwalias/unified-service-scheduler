@@ -6,6 +6,7 @@ Additional documentation:
 
 - detailed application runtime flow: [APPLICATION_FLOW.md](/home/walias/Projects/unified-service-scheduler-2/APPLICATION_FLOW.md)
 - database schema and constraints: [DATABASE_SCHEMA.md](/home/walias/Projects/unified-service-scheduler-2/DATABASE_SCHEMA.md)
+- overall architecture and tradeoffs: [SYSTEM_DESIGN.md](/home/walias/Projects/unified-service-scheduler-2/SYSTEM_DESIGN.md)
 
 ## What it implements
 
